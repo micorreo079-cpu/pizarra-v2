@@ -31,7 +31,7 @@ object OtaUpdater {
     private const val TAG = "OtaUpdater"
     private const val SERVER = "https://yaomagic.es"
 
-    // Android < 7.1 (la DPT-RP1 es 5.1) NO confía en el certificado raíz de
+    // Android < 7.1 (la RealBoard es 5.1) NO confía en el certificado raíz de
     // Let's Encrypt → todo HTTPS a yaomagic.es falla con SSLHandshakeException.
     // Solución: incluir ISRG Root X1 en la app y usar esta factory en el OTA.
     // Funciona igual en Android moderno, así que se aplica siempre.
@@ -168,7 +168,7 @@ object OtaUpdater {
     }
 
     private fun download(context: Context, path: String): File {
-        // Android < 7 (la DPT-RP1 es 5.1): el instalador del sistema no puede
+        // Android < 7 (la RealBoard es 5.1): el instalador del sistema no puede
         // leer content:// ni la caché privada de la app → descargar a la caché
         // EXTERNA (legible por el instalador con file://). En Android 7+ se usa
         // la caché privada + FileProvider como siempre.

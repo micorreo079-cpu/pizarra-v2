@@ -3,19 +3,19 @@ package com.example.newdrawingapp
 import android.util.Log
 
 /**
- * Sony DPT-RP1 DHW（Direct Hardware Write）API 封装。
+ * RealBoard DHW（Direct Hardware Write）API 封装。
  *
- * 问题：libSystemUtil.so 内的 JNI 函数使用 Sony 自己的包名前缀
- *        （如 Java_com_sony_digitalpaper_SystemUtil_nativeSetDhwState），
+ * 问题：libSystemUtil.so 内的 JNI 函数使用 fabricante 自己的包名前缀
+ *        （如 Java_com_fabricante_digitalpaper_SystemUtil_nativeSetDhwState），
  *        直接在 Kotlin 声明 external 函数会导致 JNI 命名不匹配。
  *
- * 方案：我们自己的 NDK 库 libsony_dhw.so 用 dlopen/dlsym 搜索
+ * 方案：我们自己的 NDK 库 biblioteca nativa DHW 用 dlopen/dlsym 搜索
  *        libSystemUtil.so 中的真实符号，通过函数指针调用，
  *        完全绕过 JNI 包名约束。
  */
 class SonySystemUtil private constructor() {
 
-    // ── 调用 libsony_dhw.so 中的桥接函数（包名完全匹配，无歧义） ─────────
+    // ── 调用 biblioteca nativa DHW 中的桥接函数（包名完全匹配，无歧义） ─────────
     private external fun nativeDhwInit(): Boolean
     private external fun nativeDhwSetState(enabled: Boolean)
     private external fun nativeDhwAddArea(

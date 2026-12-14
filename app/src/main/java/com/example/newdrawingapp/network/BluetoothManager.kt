@@ -119,7 +119,7 @@ class BluetoothManager(private val context: Context) {
         startSearch()
     }
 
-    /** MAC propia para el QR. En Android 5.1 (la Sony) devuelve la real. */
+    /** MAC propia para el QR. En Android 5.1 (la fabricante) devuelve la real. */
     fun getOwnMacAddress(): String? = try {
         val mac = BluetoothAdapter.getDefaultAdapter()?.address
         // Android 6+ devuelve una MAC falsa: no sirve para conectar.

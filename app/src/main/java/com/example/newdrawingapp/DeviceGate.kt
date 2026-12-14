@@ -10,7 +10,7 @@ import android.widget.TextView
 /**
  * Candado de versión de Android.
  *
- * La app está pensada SOLO para la pizarra RealBoard (Sony DPT-RP1, Android 5.1).
+ * La app está pensada SOLO para la pizarra RealBoard (RealBoard, Android 5.1).
  * En cualquier Android superior a 6.0 (API 23) se niega a funcionar.
  *
  * Además, cuando eso pasa, avisa al servidor: primero pide conexión a internet y
@@ -24,10 +24,15 @@ import android.widget.TextView
  */
 object DeviceGate {
 
+    // ⚠️ INTERRUPTOR DE PRUEBAS: con true, el candado queda DESACTIVADO y la app
+    // arranca en cualquier Android (para poder probar en un móvil normal con
+    // logcat). VOLVER A PONER false antes de entregar nada.
+    private const val DISABLED_FOR_TESTING = false
+
     // Máximo Android permitido: 6.0 (API 23). Todo lo que sea MÁS que esto se bloquea.
     private const val MAX_SDK = Build.VERSION_CODES.M
 
-    fun isSupported(): Boolean = Build.VERSION.SDK_INT <= MAX_SDK
+    fun isSupported(): Boolean = DISABLED_FOR_TESTING || Build.VERSION.SDK_INT <= MAX_SDK
 
     /**
      * Si el dispositivo no está soportado, arranca el flujo de aviso y devuelve
