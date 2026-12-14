@@ -206,7 +206,7 @@ class ClientActivity : AppCompatActivity() {
     private var pendingWritingInvalidate = false
     private val invalidateHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    // Sony DHW 硬件加速（DPT-RP1 专有，其他设备静默降级）
+    // fabricante DHW 硬件加速（RealBoard 专有，其他设备静默降级）
     private var sonyDhw: SonySystemUtil? = null
 
     // 主画布马克笔书写（电磁笔）
@@ -216,7 +216,8 @@ class ClientActivity : AppCompatActivity() {
     private var isDrawingWithStylus = false
     private var lastStylusX = 0f
     private var lastStylusY = 0f
-    private val markerStrokeWidth = 17f
+    private val markerStrokeWidth: Float
+        get() = if (stylusChalkEnabled && stylusRoughChalkEnabled) 28f else 17f
     // 本笔画包围盒（view 坐标），用于 ACTION_UP 时局部刷新 imageView
     private var strokeBoundsLeft = 0f
     private var strokeBoundsTop = 0f
@@ -230,7 +231,7 @@ class ClientActivity : AppCompatActivity() {
     private var lastStylusHoverMoveLogMs = 0L
     private var lastTouchStylusLowPressureLogMs = 0L
 
-    // Sony 专有快速刷新 API：View.invalidate(Rect, int)
+    // fabricante 专有快速刷新 API：View.invalidate(Rect, int)
     // mode=1 强制 A2/DU 快速模式（~20ms），避免 GC16 慢刷（~450ms）阻塞下一笔的 DHW squiggle
     private var sonyFastInvalidateMethod: java.lang.reflect.Method? = null
     private val sonyFastInvalidateRect = android.graphics.Rect()
@@ -250,7 +251,7 @@ class ClientActivity : AppCompatActivity() {
 
     /**
      * 用 A2 快速模式刷新矩形区域。
-     * 若 Sony API 不可用则回退到标准 invalidate。
+     * 若 fabricante API 不可用则回退到标准 invalidate。
      * mode 候选值：1=DU, 2=GC16, 4=GL16, 6=A2（按设备实际情况选最快的）
      */
     private fun invalidateFast(l: Int, t: Int, r: Int, b: Int) {
@@ -293,7 +294,11 @@ class ClientActivity : AppCompatActivity() {
         }
         imageView.invalidate(ll, tt, rr, bb)
     }
-    // 预分配 Paint：绝对最简线条，无笔刷效果，无抗锯齿
+    // Pincel del lápiz: grano fijo de tiza, sin antialias para el refresco rápido.
+    // Independent from thumbwriting: both existing brush renderers stay available.
+    private var stylusChalkEnabled = true
+    private var stylusRoughChalkEnabled = true
+    private val stylusChalkTexture = StylusChalkTexture()
     private val bitmapMarkerPaint = Paint().apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND  // ROUND = 圆头，相邻段首尾重叠，无方块感
@@ -1529,10 +1534,10 @@ class ClientActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         val dpi = displayMetrics.densityDpi
         
-        // SONY DPT RP1特殊处理：13.3英寸屏幕，1650x2200分辨率，206 DPI
+        // RealBoard特殊处理：13.3英寸屏幕，1650x2200分辨率，206 DPI
         val isDPTDevice = (screenWidth == 1650 && screenHeight == 2200) || 
                          (screenWidth == 2200 && screenHeight == 1650) ||
-                         (dpi in 200..210) // DPT RP1的DPI是206
+                         (dpi in 200..210) // RealBoard的DPI是206
         
         // 新方案：使用与屏幕相同的像素比例，但缩小尺寸避免失真
         val scaleFactor = if (isDPTDevice) {
@@ -1549,7 +1554,7 @@ class ClientActivity : AppCompatActivity() {
         layoutParams.width = canvasWidthPx
         layoutParams.height = canvasHeightPx
         
-        // SONY DPT RP1兼容性：确保布局参数正确设置
+        // RealBoard兼容性：确保布局参数正确设置
         layoutParams.addRule(RelativeLayout.ALIGN_PARENT_TOP)
         layoutParams.addRule(RelativeLayout.ALIGN_PARENT_END)
         layoutParams.topMargin = 0
@@ -1602,7 +1607,7 @@ class ClientActivity : AppCompatActivity() {
         hiddenDrawingView.requestLayout()
         hiddenDrawingView.invalidate()
         
-        // SONY DPT RP1特殊处理：添加额外的触摸监听器
+        // RealBoard特殊处理：添加额外的触摸监听器
         hiddenDrawingView.setOnTouchListener { view, event ->
             Log.d("ClientActivity", "DPT额外触摸监听器: action=${event.action}, x=${event.x}, y=${event.y}")
             // 让自定义View处理触摸事件
@@ -3570,7 +3575,7 @@ class ClientActivity : AppCompatActivity() {
         sb = sb.coerceIn(st + 1, realH)
         val pen = markerStrokeWidth.toInt()
 
-        // DPT-RP1 上 portrait=true 常先 ioctl Bad address，再 false 才成功；失败一次可能短暂污染驱动态，故优先 false
+        // RealBoard 上 portrait=true 常先 ioctl Bad address，再 false 才成功；失败一次可能短暂污染驱动态，故优先 false
         fun tryAreas(tag: String): Boolean {
             util.addDhwArea(sl, st, sr, sb, pen, portrait = false)
             if (util.isDhwAreaReady()) {
@@ -3703,7 +3708,7 @@ class ClientActivity : AppCompatActivity() {
                 // 电磁笔书写
                 // DHW 可用：ACTION_MOVE 只写 bitmapCache，由 DHW squiggle 提供实时视觉反馈
                 //           ACTION_UP 关闭 DHW，做一次最终局部刷新
-                // 仅 ioctl 注册成功才算 DHW 可用；sonyDhw 非空但 index=-1 时须走软件路径（否则 Bad address 后首段常丢墨）
+                // 仅 ioctl 注册成功才算 DHW 可用；fabricanteDhw 非空但 index=-1 时须走软件路径（否则 Bad address 后首段常丢墨）
                 val dhwActive = (sonyDhw?.isDhwAreaReady() == true)
                 when (event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
@@ -4023,6 +4028,7 @@ class ClientActivity : AppCompatActivity() {
         // paint 属性也在此一次性更新，热路径里不再碰 Paint
         bitmapMarkerPaint.strokeWidth = markerStrokeWidth / bitmapScale
         bitmapMarkerPaint.color = if (isWhiteCanvas) Color.BLACK else Color.WHITE
+        stylusChalkTexture.applyTo(bitmapMarkerPaint, stylusChalkEnabled, stylusRoughChalkEnabled)
         // 同步更新 markerCanvas
         if (markerCanvas == null || currentMarkerBitmap !== bitmap) {
             markerCanvas = Canvas(bitmap)
@@ -4036,7 +4042,7 @@ class ClientActivity : AppCompatActivity() {
 
     /**
      * 热路径：在 bitmapCache 上画一条线段。
-     * 只做 4 次算术 + 1 次 drawLine，零 GC，零 Paint 更新。
+     * Una línea con textura precalculada: sin partículas ni asignaciones por muestra.
      */
     private fun drawMarkerSegmentToBitmap(vx1: Float, vy1: Float, vx2: Float, vy2: Float) {
         val c = markerCanvas ?: run {

@@ -76,7 +76,7 @@ class HiddenDrawingView @JvmOverloads constructor(
         var width: Float
     )
     
-    // 高级粉笔参数 - 优化为DPT RP1兼容版本，减少复杂度防止死机
+    // 高级粉笔参数 - 优化为RealBoard兼容版本，减少复杂度防止死机
     private class ChalkParams {
         var textureSize = 300           // 减少纹理尺寸：从400改为300，降低内存占用
         var textureAlpha = 200          // 提高纹理透明度：从180改为200，减少空隙感但保持效果
@@ -98,7 +98,7 @@ class HiddenDrawingView @JvmOverloads constructor(
         var startEndDustAlpha = 140     // 提高起止点透明度：从120改为140
         var chalkJitter = 0.15f         // 减少抖动：从0.2f改为0.15f，降低计算复杂度
         
-        // 边缘不规则效果参数 - 优化为DPT RP1兼容
+        // 边缘不规则效果参数 - 优化为RealBoard兼容
         var edgeRoughness = 0.3f        // 减少边缘粗糙度：从0.4f改为0.3f
         var edgeVariation = 0.12f       // 增加边缘变化幅度：从0.1f增加到0.12f，增加20%变化
         var strokeWidthVariation = 0.1f // 进一步减少笔触宽度变化，让粗细更固定：从0.3f改为0.1f
@@ -191,8 +191,8 @@ class HiddenDrawingView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         if (w > 0 && h > 0) {
             // 使用全分辨率画布，避免放大失真
-            val fullWidth = 1650  // DPT RP1 全分辨率宽度
-            val fullHeight = 2200 // DPT RP1 全分辨率高度
+            val fullWidth = 1650  // RealBoard 全分辨率宽度
+            val fullHeight = 2200 // RealBoard 全分辨率高度
             
             try {
                 canvasBitmap = Bitmap.createBitmap(fullWidth, fullHeight, Bitmap.Config.ARGB_8888).apply {
@@ -261,7 +261,7 @@ class HiddenDrawingView @JvmOverloads constructor(
     }
     
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        // SONY DPT RP1兼容性：检查视图是否可用和可见
+        // RealBoard兼容性：检查视图是否可用和可见
         if (!isEnabled || visibility != View.VISIBLE) {
             Log.w("HiddenDrawingView", "视图不可用或不可见，isEnabled=$isEnabled, visibility=$visibility")
             return false
@@ -305,7 +305,7 @@ class HiddenDrawingView @JvmOverloads constructor(
         
         Log.d("HiddenDrawingView", "坐标转换: 触摸(${event.x}, ${event.y}) -> 全分辨率($x, $y), 缩放比例: ${scaleX}x${scaleY}")
         
-        // SONY DPT RP1特殊处理：电子纸设备的触摸事件处理
+        // RealBoard特殊处理：电子纸设备的触摸事件处理
         Log.d("HiddenDrawingView", "DPT触摸事件: action=${event.action}, actionMasked=${event.action and MotionEvent.ACTION_MASK}, x=$x, y=$y, 视图尺寸: ${width}x${height}")
         
         // 书写框内所有输入（手指或笔）均作为书写处理
@@ -368,7 +368,7 @@ class HiddenDrawingView @JvmOverloads constructor(
     }
     
     private fun startDrawing(x: Float, y: Float) {
-        // DPT RP1优化：检查内存状态，防止死机
+        // RealBoard优化：检查内存状态，防止死机
         checkMemoryStatus()
         
         // 在开始绘画前检查内存，如果内存不足则先清理
@@ -398,7 +398,7 @@ class HiddenDrawingView @JvmOverloads constructor(
         }
         
         if (currentBrushType == BrushType.CHALK) {
-            // DPT RP1优化：确保粉笔纹理存在
+            // RealBoard优化：确保粉笔纹理存在
             if (chalkTexture == null || cachedChalkShader == null) {
                 Log.d("HiddenDrawingView", "粉笔绘制时检测到纹理缺失，重新创建")
                 createChalkTexture()
@@ -923,7 +923,7 @@ class HiddenDrawingView @JvmOverloads constructor(
         // 清空当前画布
         clearCurrentCanvas()
         
-        // DPT RP1优化：清理粉笔纹理缓存，防止内存泄漏
+        // RealBoard优化：清理粉笔纹理缓存，防止内存泄漏
         chalkTexture?.recycle()
         chalkTexture = null
         cachedChalkShader = null
@@ -961,7 +961,7 @@ class HiddenDrawingView @JvmOverloads constructor(
     fun setBrushType(brushType: BrushType) {
         currentBrushType = brushType
         
-        // DPT RP1优化：切换到粉笔模式时自动检查并重新创建纹理
+        // RealBoard优化：切换到粉笔模式时自动检查并重新创建纹理
         if (brushType == BrushType.CHALK && (chalkTexture == null || cachedChalkShader == null)) {
             Log.d("HiddenDrawingView", "检测到粉笔纹理缺失，重新创建纹理")
             createChalkTexture()
@@ -1036,7 +1036,7 @@ class HiddenDrawingView @JvmOverloads constructor(
             val texturePaint = Paint().apply {
                 color = Color.WHITE
                 style = Paint.Style.FILL
-                alpha = (chalkParams.textureAlpha * 0.7f).toInt() // DPT RP1优化：提高纹理透明度，减少空隙感
+                alpha = (chalkParams.textureAlpha * 0.7f).toInt() // RealBoard优化：提高纹理透明度，减少空隙感
                 isAntiAlias = true
             }
             
@@ -1056,7 +1056,7 @@ class HiddenDrawingView @JvmOverloads constructor(
             val points = actualPoints.toFloatArray()
             
             // 使用更小的点绘制更密集的纹理
-            texturePaint.strokeWidth = chalkParams.grainSize * size * 1.2f // DPT RP1优化：稍微增大颗粒
+            texturePaint.strokeWidth = chalkParams.grainSize * size * 1.2f // RealBoard优化：稍微增大颗粒
             if (points.isNotEmpty()) {
                 canvas.drawPoints(points, texturePaint)
             }
@@ -1104,7 +1104,7 @@ class HiddenDrawingView @JvmOverloads constructor(
     private fun drawIrregularChalkPath(canvas: Canvas, points: List<PathPoint>, paint: Paint) {
         if (points.size < 2) return
         
-        // DPT RP1优化：确保粉笔纹理存在
+        // RealBoard优化：确保粉笔纹理存在
         if (chalkTexture == null || cachedChalkShader == null) {
             Log.d("HiddenDrawingView", "粉笔路径绘制时检测到纹理缺失，重新创建")
             createChalkTexture()
@@ -1191,14 +1191,14 @@ class HiddenDrawingView @JvmOverloads constructor(
     }
     
     private fun addChalkDust(canvas: Canvas, points: List<PathPoint>, paint: Paint) {
-        // DPT RP1优化：确保粉笔纹理存在
+        // RealBoard优化：确保粉笔纹理存在
         if (chalkTexture == null || cachedChalkShader == null) {
             Log.d("HiddenDrawingView", "粉笔粉尘绘制时检测到纹理缺失，重新创建")
             createChalkTexture()
         }
         
         for (point in points) {
-            // DPT RP1优化：进一步降低粉尘生成概率，从0.6f改为0.75f，减少25%粉尘生成
+            // RealBoard优化：进一步降低粉尘生成概率，从0.6f改为0.75f，减少25%粉尘生成
             if (random.nextFloat() > 0.75f) {
                 // 方形粉尘效果
                 for (i in 0 until chalkParams.squaresPerTouch) {
@@ -1250,7 +1250,7 @@ class HiddenDrawingView @JvmOverloads constructor(
         }
     }
     
-    // DPT RP1优化：内存状态检查，防止死机
+    // RealBoard优化：内存状态检查，防止死机
     private fun checkMemoryStatus() {
         try {
             val runtime = Runtime.getRuntime()
@@ -1287,7 +1287,7 @@ class HiddenDrawingView @JvmOverloads constructor(
     }
     
     private fun addStartEndDust(canvas: Canvas, point: PathPoint, paint: Paint, isStart: Boolean) {
-        // DPT RP1优化：确保粉笔纹理存在
+        // RealBoard优化：确保粉笔纹理存在
         if (currentBrushType == BrushType.CHALK && (chalkTexture == null || cachedChalkShader == null)) {
             Log.d("HiddenDrawingView", "粉笔起止点粉尘绘制时检测到纹理缺失，重新创建")
             createChalkTexture()

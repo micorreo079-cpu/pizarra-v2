@@ -1,7 +1,7 @@
 /**
- * sony_dhw.cpp
+ * puente nativo DHW
  *
- * Sony DPT-RP1 libSystemUtil.so DHW 桥接。
+ * RealBoard libSystemUtil.so DHW 桥接。
  *
  * 通过 ELF 符号分析发现，库使用 RegisterNatives + C++ mangled names，
  * 而非 Java_pkg_Class_method 命名规范。
